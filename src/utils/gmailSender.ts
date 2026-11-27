@@ -84,7 +84,7 @@ function createMimeBoundary(): string {
   const bytes = new Uint8Array(12);
   crypto.getRandomValues(bytes);
   const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
-  return `----=_ClearBalance_PDF_${hex}`;
+  return `----=_MonthlyBudget_PDF_${hex}`;
 }
 
 /**

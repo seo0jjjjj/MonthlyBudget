@@ -455,12 +455,14 @@ function formatPdfTimestamp(ms: number): string {
 
 /**
  * [오프라인 PDF 추출기]
- * 월간살림에서 내보낸 PDF 메타데이터(`CLEAR_BALANCE_LEDGER_V1:...`)를 서버 없이
- * 클라이언트 바이너리에서 직접 복원합니다.
+ * 월간살림(MonthlyBudget)에서 내보낸 PDF 메타데이터(`MONTHLY_BUDGET_LEDGER_V1:...` 또는 구버전 `CLEAR_BALANCE_LEDGER_V1:...`)를
+ * 서버 없이 클라이언트 바이너리에서 직접 복원합니다.
  */
 function parseEmbeddedPdfOffline(bytes: Uint8Array): ParsedSheetPayload['sheets'] {
   const rawLatin = bytesToLatin1(bytes);
-  const markerMatch = rawLatin.match(/CLEAR_BALANCE_LEDGER_V1:([A-Za-z0-9+/=]+)/);
+  const markerMatch = rawLatin.match(
+    /(?:MONTHLY_BUDGET_LEDGER_V1|CLEAR_BALANCE_LEDGER_V1):([A-Za-z0-9+/=]+)/
+  );
   if (markerMatch && markerMatch[1]) {
     try {
       const bin = atob(markerMatch[1]);
@@ -493,7 +495,7 @@ function parseEmbeddedPdfOffline(bytes: Uint8Array): ParsedSheetPayload['sheets'
           }
         }
         if (rows.length > 1) {
-          return [{ name: 'ClearBalance_PDF', rows }];
+          return [{ name: 'MonthlyBudget_PDF', rows }];
         }
       }
     } catch {
@@ -582,14 +584,17 @@ export async function readAndImportExcelFile(params: {
           throw err;
         }
         // Android APK 네이티브 브리지(Apache POI)가 연결되어 있으면 레거시 암호화 포맷도 로컬 복호화 시도
-        const win = window as unknown as {
-          ClearBalanceAndroid?: {
-            decryptExcelBase64?: (b64: string, pw: string) => string;
-          };
+        type DecryptBridge = {
+          decryptExcelBase64?: (b64: string, pw: string) => string;
         };
-        if (win.ClearBalanceAndroid?.decryptExcelBase64) {
+        const win = window as unknown as {
+          MonthlyBudgetAndroid?: DecryptBridge;
+          ClearBalanceAndroid?: DecryptBridge;
+        };
+        const androidBridge = win.MonthlyBudgetAndroid ?? win.ClearBalanceAndroid;
+        if (androidBridge?.decryptExcelBase64) {
           const nativeRes = JSON.parse(
-            win.ClearBalanceAndroid.decryptExcelBase64(arrayBufferToBase64(buffer), params.password)
+            androidBridge.decryptExcelBase64(arrayBufferToBase64(buffer), params.password)
           ) as { ok?: boolean; base64?: string; message?: string };
           if (nativeRes.ok && nativeRes.base64) {
             const bin = atob(nativeRes.base64);

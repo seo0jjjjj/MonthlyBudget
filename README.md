@@ -1,16 +1,16 @@
-# 월간살림 (ClearBalance) — 로컬 앱 & 안드로이드 APK 빌드 가이드
+# 월간살림 (MonthlyBudget) — 로컬 앱 & 안드로이드 APK 빌드 가이드
 
-**월간살림**은 외부 서버 없이 스마트폰 내부에서 100% 오프라인으로 동작하는 개인 가계부 앱입니다.
+**월간살림(MonthlyBudget)**은 외부 서버 없이 스마트폰 내부에서 100% 오프라인으로 동작하는 개인 가계부 앱입니다.
 카카오뱅크·삼성페이 결제 알림 실시간 감지, 고정결제 자동 등록 + 상단 알림, 비밀번호가 걸린 엑셀/CSV/PDF 내보내기 및 불러오기까지 모두 기기 내부에서 처리됩니다.
 
 ---
 
 ## 주요 사양
 
-- **앱 이름**: 월간살림
-- **Android 패키지명**: `com.clearbalance.app`
+- **앱 이름**: 월간살림 (영문명: MonthlyBudget)
+- **Android 패키지명**: `com.monthlybudget.app`
 - **지원 Android 버전**: Android 8.0 (API 26) 이상 / Target SDK 35 (Android 15)
-- **Android 빌드 환경**: AGP `8.7.3`, Kotlin `2.0.21`, JDK `17`
+- **Android 빌드 환경**: AGP `8.9.1`, Gradle `8.11.1`, Kotlin `2.0.21`, JDK `17`~`21`
 - **인터넷 필요 여부**: 핵심 기능 전체 **완전 오프라인** 동작 *(선택적 Gmail 자동 발송 연동 시에만 네트워크 사용)*
 
 ---
@@ -130,9 +130,9 @@ npm run dev
     └── app/src/main/
         ├── AndroidManifest.xml  # 알림 수신/표시, 배터리 최적화 제외, 구형 기기 저장소 권한
         ├── assets/dist/         # npm run build 시 생성되는 오프라인 웹 앱 번들
-        └── java/com/clearbalance/app/
+        └── java/com/monthlybudget/app/
             ├── MainActivity.kt                          # 오프라인 WebView 로컬 에셋 서빙 및 권한 관리
-            ├── bridge/ClearBalanceAndroidBridge.kt      # JS <-> Android 상단 알림·파일 저장·권한 브리지
+            ├── bridge/MonthlyBudgetAndroidBridge.kt     # JS <-> Android 상단 알림·파일 저장·권한 브리지
             └── notification/
                 ├── KakaoBankNotificationListenerService.kt # 카카오뱅크·삼성페이 실시간 알림 감지기
                 └── PaymentNotificationQueue.kt             # 앱 종료 중 감지된 알림 임시 저장 큐

@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "com.clearbalance.app"
+    namespace = "com.monthlybudget.app"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.clearbalance.app"
+        applicationId = "com.monthlybudget.app"
         minSdk = 26
         targetSdk = 35
         versionCode = 1

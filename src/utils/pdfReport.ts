@@ -273,7 +273,7 @@ export async function generateMonthlyLedgerPdf(
   current.ctx.textAlign = 'left';
   current.ctx.fillStyle = '#d1fae5';
   current.ctx.font = `600 18px ${FONT_FAMILY}`;
-  current.ctx.fillText('월간살림 · Clear Balance 가계부 리포트', MARGIN_X + 32, y + 26);
+  current.ctx.fillText('월간살림 · MonthlyBudget 가계부 리포트', MARGIN_X + 32, y + 26);
 
   current.ctx.fillStyle = '#ffffff';
   current.ctx.font = `800 38px ${FONT_FAMILY}`;
@@ -454,7 +454,7 @@ export async function generateMonthlyLedgerPdf(
     pCtx.textAlign = 'left';
     pCtx.fillStyle = '#94a3b8';
     pCtx.font = `500 15px ${FONT_FAMILY}`;
-    pCtx.fillText('월간살림 · Clear Balance 가계부', MARGIN_X, FOOTER_Y);
+    pCtx.fillText('월간살림 · MonthlyBudget 가계부', MARGIN_X, FOOTER_Y);
 
     pCtx.textAlign = 'right';
     pCtx.fillText(`${idx + 1} / ${totalPages}`, PAGE_W - MARGIN_X, FOOTER_Y);
@@ -494,9 +494,9 @@ export async function generateMonthlyLedgerPdf(
     const encodedPayload = btoa(bin);
     doc.setProperties({
       title: `${summary.year}년 ${summary.month}월 가계부 리포트`,
-      subject: `Clear Balance ${summary.year}-${String(summary.month).padStart(2, '0')}`,
-      author: 'Clear Balance',
-      keywords: `CLEAR_BALANCE_LEDGER_V1:${encodedPayload}`,
+      subject: `MonthlyBudget ${summary.year}-${String(summary.month).padStart(2, '0')}`,
+      author: 'MonthlyBudget',
+      keywords: `MONTHLY_BUDGET_LEDGER_V1:${encodedPayload}`,
     });
   } catch {
     // 메타데이터 기록 실패 시에도 PDF 생성 자체는 정상 진행합니다.
@@ -511,7 +511,7 @@ export async function generateMonthlyLedgerPdf(
   const ab = doc.output('arraybuffer');
   const blob = new Blob([ab], { type: 'application/pdf' });
   const base64 = arrayBufferToBase64(ab);
-  const fileName = `ClearBalance_${summary.year}_${String(summary.month).padStart(2, '0')}.pdf`;
+  const fileName = `MonthlyBudget_${summary.year}_${String(summary.month).padStart(2, '0')}.pdf`;
 
   return {
     fileName,
@@ -528,13 +528,16 @@ export async function generateMonthlyLedgerPdf(
 export function savePdfReportToDevice(report: GeneratedPdfReport): void {
   if (typeof window === 'undefined') return;
 
-  const win = window as unknown as {
-    ClearBalanceAndroid?: {
-      saveBase64File?: (fileName: string, mimeType: string, base64Data: string) => boolean;
-    };
+  type SaveBridge = {
+    saveBase64File?: (fileName: string, mimeType: string, base64Data: string) => boolean;
   };
-  if (win.ClearBalanceAndroid?.saveBase64File) {
-    const saved = win.ClearBalanceAndroid.saveBase64File(
+  const win = window as unknown as {
+    MonthlyBudgetAndroid?: SaveBridge;
+    ClearBalanceAndroid?: SaveBridge;
+  };
+  const androidBridge = win.MonthlyBudgetAndroid ?? win.ClearBalanceAndroid;
+  if (androidBridge?.saveBase64File) {
+    const saved = androidBridge.saveBase64File(
       report.fileName,
       'application/pdf',
       report.base64

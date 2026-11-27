@@ -93,7 +93,7 @@ export const ExportPdfModal: React.FC<ExportPdfModalProps> = ({
     return () => unsubscribe();
   }, []);
 
-  const reportFileName = `ClearBalance_${summary.year}_${String(summary.month).padStart(
+  const reportFileName = `MonthlyBudget_${summary.year}_${String(summary.month).padStart(
     2,
     '0'
   )}.pdf`;
@@ -202,7 +202,7 @@ export const ExportPdfModal: React.FC<ExportPdfModalProps> = ({
 
       const remaining = monthlyBudget - summary.totalExpense;
       const bodyLines = [
-        `안녕하세요, 월간살림(Clear Balance)입니다.`,
+        `안녕하세요, 월간살림(MonthlyBudget)입니다.`,
         ``,
         `${summary.year}년 ${summary.month}월 가계부 PDF 리포트를 보내드립니다.`,
         ``,

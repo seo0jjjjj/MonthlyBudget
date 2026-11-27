@@ -55,7 +55,7 @@ interface EmbeddedLedgerTx {
 
 /**
  * [PDF 거래내역 추출기]
- * 1순위: 월간살림(Clear Balance)에서 내보낸 PDF 메타데이터(`/Keywords` 내 `CLEAR_BALANCE_LEDGER_V1:...`)를
+ * 1순위: 월간살림(MonthlyBudget)에서 내보낸 PDF 메타데이터(`/Keywords` 내 `MONTHLY_BUDGET_LEDGER_V1:...` 또는 구버전 `CLEAR_BALANCE_LEDGER_V1:...`)를
  *        해독하여 거래처·금액·카테고리·타임스탬프·메모를 100% 무손실 복원한다.
  * 2순위: 외부 텍스트 기반 PDF의 경우 `pdf-parse`로 본문 텍스트를 추출해 날짜/구분/금액 행을 파싱한다.
  */
@@ -79,7 +79,10 @@ async function parsePdfToSheets(
     try {
       const infoRes = await parser.getInfo();
       const kw = infoRes?.info?.Keywords;
-      if (typeof kw === 'string' && kw.includes('CLEAR_BALANCE_LEDGER_V1:')) {
+      if (
+        typeof kw === 'string' &&
+        (kw.includes('MONTHLY_BUDGET_LEDGER_V1:') || kw.includes('CLEAR_BALANCE_LEDGER_V1:'))
+      ) {
         embeddedMarker = kw;
       }
     } catch {
@@ -88,12 +91,17 @@ async function parsePdfToSheets(
 
     if (!embeddedMarker) {
       const rawLatin = pdfBuffer.toString('latin1');
-      const m = rawLatin.match(/CLEAR_BALANCE_LEDGER_V1:([A-Za-z0-9+/=]+)/);
-      if (m) embeddedMarker = `CLEAR_BALANCE_LEDGER_V1:${m[1]}`;
+      const m = rawLatin.match(
+        /(?:MONTHLY_BUDGET_LEDGER_V1|CLEAR_BALANCE_LEDGER_V1):([A-Za-z0-9+/=]+)/
+      );
+      if (m) embeddedMarker = m[0];
     }
 
     if (embeddedMarker) {
-      const b64 = embeddedMarker.split('CLEAR_BALANCE_LEDGER_V1:')[1]?.trim().split(/\s/)[0];
+      const b64 = embeddedMarker
+        .split(/(?:MONTHLY_BUDGET_LEDGER_V1|CLEAR_BALANCE_LEDGER_V1):/)[1]
+        ?.trim()
+        .split(/\s/)[0];
       if (b64) {
         const jsonStr = Buffer.from(b64, 'base64').toString('utf8');
         const parsed = JSON.parse(jsonStr) as {
@@ -116,7 +124,7 @@ async function parsePdfToSheets(
             }
           }
           if (rows.length > 1) {
-            return [{ name: 'ClearBalance_PDF', rows }];
+            return [{ name: 'MonthlyBudget_PDF', rows }];
           }
         }
       }
@@ -336,7 +344,7 @@ async function createApp() {
 
   // 컨테이너/프록시 환경에서 외부 접근이 가능하도록 루프백(localhost)이 아닌 '0.0.0.0'에 바인딩한다.
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Clear Balance server listening on http://0.0.0.0:${PORT}`);
+    console.log(`MonthlyBudget server listening on http://0.0.0.0:${PORT}`);
   });
 }
 

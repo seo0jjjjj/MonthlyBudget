@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "ClearBalance"
+rootProject.name = "MonthlyBudget"
 include(":app")

@@ -44,7 +44,11 @@ interface NativeAndroidBridge {
 
 function getNativeBridge(): NativeAndroidBridge | undefined {
   if (typeof window === 'undefined') return undefined;
-  return (window as unknown as { ClearBalanceAndroid?: NativeAndroidBridge }).ClearBalanceAndroid;
+  const win = window as unknown as {
+    MonthlyBudgetAndroid?: NativeAndroidBridge;
+    ClearBalanceAndroid?: NativeAndroidBridge;
+  };
+  return win.MonthlyBudgetAndroid ?? win.ClearBalanceAndroid;
 }
 
 let swRegistrationPromise: Promise<ServiceWorkerRegistration | null> | null = null;
@@ -192,7 +196,7 @@ export async function dispatchAndroidNotification(params: {
 }): Promise<boolean> {
   if (typeof window === 'undefined') return false;
 
-  const tag = params.tag ?? `clear-balance-${Date.now()}`;
+  const tag = params.tag ?? `monthly-budget-${Date.now()}`;
 
   // 1. 네이티브 Android WebView 브리지가 연결되어 있으면 우선 호출
   const bridge = getNativeBridge();
