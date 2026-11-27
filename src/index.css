@@ -1,0 +1,194 @@
+/**
+ * ============================================================================
+ * [전역 스타일] Tailwind v4 테마 변형, 기본 레이아웃 및 커스텀 키프레임 (index.css)
+ * ============================================================================
+ * 1. 존재 이유:
+ *    Tailwind CSS 유틸리티 클래스만으로 표현하기 어려운 전역 스크롤바 제어, 다크 모드 선택자 정의,
+ *    게이지 물결·물방울·키패드 커서 같은 연속 CSS 키프레임 애니메이션을 한곳에서 관리한다.
+ * 2. 다른 모듈과의 관계:
+ *    - main.tsx에서 가장 먼저 임포트되어 전역 스타일시트로 번들링된다.
+ *    - SpendingRatioGauge, AmountKeypadSheet, App의 인디케이터가 여기서 정의한 `.animate-*` 클래스를 사용한다.
+ * ============================================================================
+ */
+@import "tailwindcss";
+
+/*
+ * [핵심 문법] Tailwind v4 `@custom-variant dark`
+ * - 기본값은 OS의 `prefers-color-scheme: dark` 미디어 쿼리를 따르는데, 그럴 경우 사용자가 앱 내
+ *   설정에서 수동으로 라이트/다크 모드를 토글하더라도 OS 설정과 다르면 반영되지 않는 문제가 발생한다.
+ * - `&:where(.dark, .dark *)`로 재정의하면 <html>에 `.dark` 클래스가 있을 때만 다크 유틸리티가
+ *   적용되며, `:where()` 의사 클래스를 써서 CSS 명시도(Specificity) 증가를 0으로 유지한다.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: #faf8ff;
+    color: #0f172a;
+    font-family: 'Plus Jakarta Sans', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+    /*
+     * Pull-to-Refresh(당겨서 새로고침) 제스처를 JavaScript로 직접 구현하므로,
+     * 브라우저 기본 당겨서 새로고침이나 고무줄 스크롤(overscroll bounce)이 개입해
+     * 터치 좌표 계산이 꼬이는 것을 막기 위해 `overscroll-behavior: none`을 지정한다.
+     */
+    overscroll-behavior: none;
+  }
+
+  html.dark,
+  html.dark body {
+    background-color: #020617;
+    color: #f1f5f9;
+  }
+
+  /* 모바일 앱과 유사한 깔끔한 뷰포트를 위해 웹킷 스크롤바 시각 요소를 숨긴다. */
+  ::-webkit-scrollbar {
+    display: none;
+  }
+
+  /*
+   * 금액/날짜 숫자가 갱신될 때 '1'과 '8'의 글자 폭 차이로 레이아웃이 좌우로 미세하게
+   * 떨리는 현상을 막기 위해 고정폭 숫자(Tabular Figures) 속성을 활성화한다.
+   */
+  .tabular-nums {
+    font-feature-settings: "tnum" 1;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* 당겨서 새로고침(PTR) 동기화 아이콘 회전 애니메이션 */
+@keyframes spinFast {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-spin-fast {
+  animation: spinFast 0.8s linear infinite;
+}
+
+/*
+ * [물결 무한 루프 원리]
+ * SpendingRatioGauge의 WAVE_PATH는 주기(파장)가 120px인 360px 폭 베지어 곡선이다.
+ * 0px에서 정확히 한 주기(-120px)만큼 왼쪽으로 이동한 뒤 0px로 순간 복귀해도
+ * 파형의 모양과 위상이 100% 일치하기 때문에 시각적으로 끊김 없는 무한 물결이 만들어진다.
+ */
+@keyframes waveSlide {
+  0% {
+    transform: translateX(0px);
+  }
+  100% {
+    transform: translateX(-120px);
+  }
+}
+
+/* 뒷면 물결은 반대 방향(+120px)과 다른 주기로 움직여 입체적인 파동 간섭을 연출한다. */
+@keyframes waveSlideSlow {
+  0% {
+    transform: translateX(-120px);
+  }
+  100% {
+    transform: translateX(0px);
+  }
+}
+
+.animate-wave-front {
+  animation: waveSlide 4.2s linear infinite;
+}
+
+.animate-wave-back {
+  animation: waveSlideSlow 6.4s linear infinite;
+}
+
+/* 금액 입력 키패드의 커서 깜빡임: `step-end`를 써서 서서히 흐려지지 않고 디지털 커서처럼 즉각 점멸시킨다. */
+@keyframes caretBlink {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.animate-caret-blink {
+  animation: caretBlink 1s step-end infinite;
+}
+
+/* 예산 100% 이상 초과 시 앞면 물결이 더 격렬하게 출렁이도록 주기를 2.6초로 단축한 변형 클래스 */
+@keyframes waveSlideFast {
+  0% {
+    transform: translateX(0px);
+  }
+  100% {
+    transform: translateX(-120px);
+  }
+}
+
+.animate-wave-overflow {
+  animation: waveSlideFast 2.6s linear infinite;
+}
+
+/*
+ * 예산 85%~99.9% 구간에서 실금 틈으로 물방울이 맺혔다가 중력을 받아 떨어지는 모션.
+ * - 초반(0~46%): 표면장력으로 방울이 맺히고 아래로 살짝 늘어남(`scale(0.92, 1.14)`)
+ * - 후반(46~100%): `cubic-bezier(0.45, 0, 0.85, 0.5)` 가속 곡선으로 중력 가속 낙하를 모사한다.
+ */
+@keyframes dripDrop {
+  0% {
+    opacity: 0;
+    transform: translateY(0px) scale(0.4);
+  }
+  22% {
+    opacity: 0.85;
+    transform: translateY(1px) scale(0.95);
+  }
+  46% {
+    opacity: 0.95;
+    transform: translateY(3px) scale(0.92, 1.14);
+  }
+  84% {
+    opacity: 0.7;
+    transform: translateY(15px) scale(0.84, 1.2);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(20px) scale(0.65);
+  }
+}
+
+.animate-drip-one {
+  animation: dripDrop 3.4s cubic-bezier(0.45, 0, 0.85, 0.5) infinite;
+}
+
+.animate-drip-two {
+  animation: dripDrop 2.4s cubic-bezier(0.45, 0, 0.85, 0.5) 0.8s infinite;
+  opacity: 0;
+}
+
+/* 예산 초과 시 링 파열 부위 주변의 파편 조각이 미세하게 튀어 오르는 맥동 애니메이션 */
+@keyframes shardPop {
+  0%,
+  100% {
+    opacity: 0.65;
+    transform: translate(0px, 0px) scale(0.85);
+  }
+  22% {
+    opacity: 1;
+    transform: translate(2.5px, -0.5px) scale(1.18);
+  }
+  58% {
+    opacity: 0.8;
+    transform: translate(0.5px, 0.5px) scale(0.95);
+  }
+}
+
+.animate-shard-pop {
+  animation: shardPop 0.59s ease-out infinite;
+}

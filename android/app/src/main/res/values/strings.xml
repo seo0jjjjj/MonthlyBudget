@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">월간살림</string>
+    <string name="notification_listener_label">월간살림 결제 알림 수신</string>
+</resources>

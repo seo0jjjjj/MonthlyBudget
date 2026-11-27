@@ -1,0 +1,6 @@
+{
+  "name": "Clear Balance",
+  "description": "Clear Balance native Kotlin & Jetpack Compose household ledger app with Room persistence, KakaoBank NotificationListenerService auto-recording, and live interactive preview.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
