@@ -34,12 +34,23 @@ export const GMAIL_SCOPES = ['https://www.googleapis.com/auth/gmail.send'] as co
 const STORAGE_CONNECTED_HINT_KEY = 'clear_balance_gmail_account_hint_v1';
 const TOKEN_TTL_SAFE_MS = 50 * 60 * 1000;
 
-const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
-const auth = getAuth(app);
+const apiKey = import.meta.env.VITE_FIREBASE_API_KEY?.trim();
+const auth = apiKey
+  ? getAuth(getApps().length > 0 ? getApp() : initializeApp({ ...firebaseConfig, apiKey }))
+  : null;
 
-const persistencePromise = setPersistence(auth, browserLocalPersistence).catch(() => {
-  // 일부 프라이빗 브라우징/테스트 환경 폴백
-});
+const persistencePromise = auth
+  ? setPersistence(auth, browserLocalPersistence).catch(() => {
+      // 일부 프라이빗 브라우징/테스트 환경 폴백
+    })
+  : Promise.resolve();
+
+function requireGmailAuth() {
+  if (!auth) {
+    throw new Error('이 빌드에는 Gmail 연동이 설정되어 있지 않습니다. VITE_FIREBASE_API_KEY를 설정한 뒤 다시 빌드해 주세요.');
+  }
+  return auth;
+}
 
 let isSigningIn = false;
 // OAuth 액세스 토큰과 만료 시각은 오직 런타임 RAM(메모리)에만 보관합니다 (웹 스토리지 저장 금지).
@@ -80,6 +91,7 @@ function hasValidCachedToken(): boolean {
 
 /** Firebase Auth 영속 세션(IndexedDB) 복원이 완료될 때까지 대기합니다. */
 export async function waitForGoogleAuthReady(): Promise<User | null> {
+  if (!auth) return null;
   await persistencePromise;
   if (typeof auth.authStateReady === 'function') {
     await auth.authStateReady();
@@ -118,6 +130,10 @@ export function loadGsiScript(): Promise<boolean> {
 export const initGmailAuth = (
   onAuthChange: (user: User | null, hasToken: boolean, connectedEmail: string | null) => void
 ) => {
+  if (!auth) {
+    onAuthChange(null, false, null);
+    return () => {};
+  }
   void waitForGoogleAuthReady().then((readyUser) => {
     if (readyUser?.email) {
       saveConnectedAccountHint(readyUser.email);
@@ -154,6 +170,7 @@ export const googleSignInForGmail = async (loginHint?: string): Promise<{
   user: User;
   accessToken: string;
 }> => {
+  const firebaseAuth = requireGmailAuth();
   try {
     isSigningIn = true;
     await persistencePromise;
@@ -165,7 +182,7 @@ export const googleSignInForGmail = async (loginHint?: string): Promise<{
       loginHint ? { login_hint: loginHint } : { prompt: 'select_account' }
     );
 
-    const result = await signInWithPopup(auth, popupProvider);
+    const result = await signInWithPopup(firebaseAuth, popupProvider);
     const credential = GoogleAuthProvider.credentialFromResult(result);
     if (!credential?.accessToken) {
       throw new Error('Google 계정에서 Gmail 전송 권한 토큰을 받지 못했습니다.');
@@ -255,6 +272,7 @@ function requestGisToken(params: {
  * 이미 로그인된 계정(`loginHint`)으로 동의가 완료된 경우 새로고침 후에도 재로그인 없이 토큰을 재발급받습니다.
  */
 export const trySilentGmailToken = async (loginHint?: string | null): Promise<string | null> => {
+  if (!auth) return null;
   if (hasValidCachedToken()) return cachedAccessToken;
   if (silentRefreshPromise) return silentRefreshPromise;
 
@@ -299,6 +317,7 @@ export const ensureGmailAccessToken = async (): Promise<{
   user: User | null;
   accessToken: string;
 }> => {
+  requireGmailAuth();
   const readyUser = await waitForGoogleAuthReady();
   const targetEmail = readyUser?.email ?? loadConnectedAccountHint();
 
@@ -351,11 +370,11 @@ export const getGmailAccessToken = (): string | null =>
   hasValidCachedToken() ? cachedAccessToken : null;
 
 /** 현재 Firebase Auth에 로그인된 사용자 객체를 반환합니다. */
-export const getCurrentGoogleUser = (): User | null => auth.currentUser;
+export const getCurrentGoogleUser = (): User | null => auth?.currentUser ?? null;
 
 /** 의도적 로그아웃 전까지 유지되는 연결된 Google 이메일 주소를 반환합니다. */
 export const getConnectedGoogleEmail = (): string | null =>
-  auth.currentUser?.email ?? loadConnectedAccountHint();
+  auth ? auth.currentUser?.email ?? loadConnectedAccountHint() : null;
 
 /** 만료(401/403) 등으로 토큰이 무효화되었을 때 메모리 캐시만 초기화합니다. */
 export const clearCachedGmailToken = (): void => {
@@ -368,5 +387,5 @@ export const googleSignOut = async (): Promise<void> => {
   cachedAccessToken = null;
   cachedTokenExpiresAt = 0;
   clearConnectedAccountHint();
-  await auth.signOut();
+  await auth?.signOut();
 };
